@@ -18,7 +18,7 @@ C/C++ still rules. The website is TypeScript because browsers insist.
 npm ci
 npm run dev       # local dev server
 npm run verify    # lint, type check, tests, build (what CI runs)
-npm run data      # refresh src/data/repos.json from GitHub
+npm run data      # refresh src/data/repos.json from GitHub (deploys do this themselves)
 npm run wasm      # rebuild the Brutus and Cicero demos (needs Emscripten on PATH)
 npm run f1:fixture  # synthetic F1 ratings into public/data/ (needs Python 3.12+)
 ```
@@ -37,9 +37,19 @@ The F1 ratings are not part of the build. The Pi re-runs
 `/data/f1.json`, which the f1 window, `f1ratings` and `/projects/f1ratings/` read at runtime; see
 [`server/README.md`](server/README.md). Without the file they say the ratings are not generated yet.
 
-`npm run data` lists public repos through the GitHub API (set `GITHUB_TOKEN` to avoid rate limits),
-then reads each one with a history-only `git clone --filter=blob:none`. Where the API is not
-reachable it reuses the previous list, or takes one explicitly: `npm run data -- --repos A,B,C`.
+The repo data needs no maintenance. Every deploy, and a scheduled one each day, runs `npm run data`,
+so new public repos, commits and activity show up on their own; the committed
+`src/data/repos.json` is only the fallback when GitHub cannot be reached. The script lists public
+repos through the GitHub API, then reads each one with a history-only
+`git clone --filter=blob:none`. It also picks up the few files the shell shows (`extras` in
+`src/data/projects.json`): the real dwm config, the scripts from Arch-Utility-Scripts that do
+something, the Advent of Code 2025 README, and trees from ChristmasTree's `tree.py`, which it runs
+with Python. A featured repo that becomes private keeps its last known data. Offline, or where the
+API is not reachable, it reuses the previous list or takes one explicitly:
+`npm run data -- --repos A,B,C`.
+
+Featured projects and their write-ups (`src/data/projects.json`, `src/content/projects/`) stay
+hand-written; any other public repo gets a generated page.
 
 ## Where things live
 

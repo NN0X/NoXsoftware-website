@@ -10,6 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { christmasTrees, isStub, parseAoc } from "./extras.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const CONFIG = JSON.parse(readFileSync(join(ROOT, "src/data/projects.json"), "utf8"));
@@ -135,6 +136,51 @@ function readRepo(meta, excerpt)
         return repo;
 }
 
+// Files from a few repos that the shell shows (~/.config/dwm, ~/Scripts, aoc, christmastree).
+// Anything that fails keeps what the previous snapshot had.
+function readExtras(previous)
+{
+        const want = CONFIG.extras ?? {};
+        const extras = {};
+        const show = (name, read) =>
+        {
+                const spec = want[name];
+                if (!spec)
+                {
+                        return;
+                }
+                try
+                {
+                        const dir = join(CACHE, spec.repo + ".git");
+                        const value = read(dir, spec);
+                        extras[name] = value ?? previous[name];
+                }
+                catch (err)
+                {
+                        console.warn("extras." + name + ": " + err.message.split("\n")[0]);
+                        extras[name] = previous[name];
+                }
+                if (extras[name] === undefined)
+                {
+                        delete extras[name];
+                }
+        };
+        show("dwm", (dir, spec) => ({ repo: spec.repo, path: spec.path, code: git(dir, "show", "HEAD:" + spec.path).replace(/\t/g, "        ") }));
+        show("scripts", (dir, spec) =>
+        {
+                const names = git(dir, "ls-tree", "--name-only", "HEAD").split("\n").filter((n) => n.endsWith(".sh"));
+                const files = names.map((n) => [n, git(dir, "show", "HEAD:" + n).replace(/\t/g, "        ")]).filter(([, code]) => !isStub(code));
+                return { repo: spec.repo, files };
+        });
+        show("aoc", (dir, spec) => ({ repo: spec.repo, days: parseAoc(git(dir, "show", "HEAD:" + spec.path)) }));
+        show("tree", (dir, spec) =>
+        {
+                const frames = christmasTrees(git(dir, "show", "HEAD:" + spec.path));
+                return frames ? { repo: spec.repo, frames } : null;
+        });
+        return extras;
+}
+
 async function main()
 {
         const previous = previousSnapshot();
@@ -176,13 +222,20 @@ async function main()
         }
         for (const p of CONFIG.projects)
         {
+                // a featured repo that went private or was renamed keeps its last known data until projects.json changes
+                if (!repos[p.repo] && previous.repos[p.repo])
+                {
+                        console.warn("Featured project " + p.repo + " is no longer readable; keeping its previous data");
+                        repos[p.repo] = previous.repos[p.repo];
+                }
                 if (!repos[p.repo])
                 {
                         throw new Error("Featured project " + p.repo + " is missing from the data");
                 }
         }
-        writeFileSync(OUT, JSON.stringify({ generated: new Date().toISOString().slice(0, 10), user: CONFIG.githubUser, repos }, null, 1) + "\n");
-        console.log("wrote " + Object.keys(repos).length + " repos to src/data/repos.json");
+        const extras = readExtras(previous.extras ?? {});
+        writeFileSync(OUT, JSON.stringify({ generated: new Date().toISOString().slice(0, 10), user: CONFIG.githubUser, repos, extras }, null, 1) + "\n");
+        console.log("wrote " + Object.keys(repos).length + " repos and " + Object.keys(extras).join(", ") + " to src/data/repos.json");
 }
 
 await main();

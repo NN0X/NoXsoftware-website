@@ -1,6 +1,12 @@
 {
         "githubUser": "NN0X",
         "excludeRepos": ["NN0X", "Rulesets"],
+        "extras": {
+                "dwm": { "repo": "DWM", "path": "dwm/config.h" },
+                "scripts": { "repo": "Arch-Utility-Scripts" },
+                "aoc": { "repo": "AdventOfCode-2025", "path": "README.md" },
+                "tree": { "repo": "ChristmasTree", "path": "tree.py" }
+        },
         "projects": [
                 {
                         "slug": "sulla",

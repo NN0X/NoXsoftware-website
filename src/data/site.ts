@@ -61,6 +61,7 @@ export async function desktopData(lang: Lang, open?: string, extra: Partial<Desk
                 user: SNAPSHOT.user,
                 repos: SITE_REPOS,
                 projects: PROJECTS.map((p) => ({ ...p, text: texts[p.slug] as Record<Lang, ProjectText> })),
+                files: { scripts: (SNAPSHOT.extras?.scripts?.files ?? []).map(([name]) => name), dwm: Boolean(SNAPSHOT.extras?.dwm) },
                 ...(open ? { open } : {}),
                 ...extra
         };
