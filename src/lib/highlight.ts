@@ -6,20 +6,22 @@ const KEYWORDS: Record<string, string[]> = {
         cpp: ["void", "bool", "int", "char", "const", "return", "if", "else", "for", "while", "struct", "static", "unsigned", "auto", "double", "std", "string", "vector", "true", "false", "nullptr", "size_t", "continue"],
         py: ["def", "return", "if", "else", "elif", "for", "in", "not", "try", "except", "import", "from", "and", "or", "None", "True", "False"],
         php: ["class", "public", "protected", "private", "function", "return", "if", "else", "array", "string", "null", "new", "include"],
-        mai: ["entry", "return", "none", "sint64", "sint32", "ascii"]
+        mai: ["entry", "return", "none", "sint64", "sint32", "ascii"],
+        sh: ["if", "then", "else", "elif", "fi", "for", "do", "done", "while", "case", "esac", "in", "echo", "printf", "local", "export", "function", "return", "exit", "sudo"]
 };
 
-export const LANG_NAMES: Record<string, string> = { c: "c", cpp: "cpp", py: "python", php: "php", mai: "maiora" };
+export const LANG_NAMES: Record<string, string> = { c: "c", cpp: "cpp", py: "python", php: "php", mai: "maiora", sh: "sh" };
 
 export function highlight(code: string, lang: string): string[]
 {
         const keywords = new Set(KEYWORDS[lang] ?? []);
-        const re = lang === "py"
+        const hashComments = lang === "py" || lang === "sh";
+        const re = hashComments
                 ? /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\w.]*\b)|([A-Za-z_]\w*)/g
                 : /(\/\/.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\w.]*\b)|(\$?[A-Za-z_]\w*)/g;
         return code.split("\n").map((line) =>
         {
-                if (lang !== "py" && /^\s*#/.test(line))
+                if (!hashComments && /^\s*#/.test(line))
                 {
                         return "<span class=\"s-mac\">" + esc(line) + "</span>";
                 }

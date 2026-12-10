@@ -42,7 +42,11 @@ const json = JSON.stringify({ ...desktop, notFound, forbidden }).replace(/</g, "
                 <meta property="og:title" content={title} />
                 <meta property="og:description" content={description} />
                 <meta property="og:type" content="website" />
-                <meta property="og:image" content={site + "/favicon.png"} />
+                <meta property="og:image" content={site + "/og.png"} />
+                <meta property="og:image:width" content="1200" />
+                <meta property="og:image:height" content="630" />
+                <meta property="og:image:alt" content="The noxsoftware.pl desktop: zsh with neofetch next to htop listing every repository" />
+                <meta name="twitter:card" content="summary_large_image" />
                 <script is:inline>
                         // Show the desktop unless the visitor asked for the plain pages. If the desktop does not
                         // report back quickly (script blocked or broken), fall back to the plain pages.

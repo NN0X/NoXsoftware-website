@@ -28,7 +28,8 @@ switch_to()
 {
         ln -sfn "releases/$1" "$ROOT/.current.new"
         mv -Tf "$ROOT/.current.new" "$ROOT/current"
-        echo "live: $1"
+        # builds since the daily data refresh carry the commit separately from VERSION
+        echo "live: $1 (commit $(cat "$ROOT/releases/$1/COMMIT" 2>/dev/null || echo "$1"))"
 }
 
 mkdir -p "$ROOT/releases"
@@ -52,7 +53,11 @@ then
         exit 0
 fi
 
-remote="$(curl -fsSL --retry 3 "$BASE/VERSION" | tr -d '[:space:]')"
+if ! remote="$(curl -fsSL --retry 3 "$BASE/VERSION" 2>&1)"
+then
+        die "no build is published at $BASE yet ($remote). Has the Deploy workflow finished on master? It takes about a minute after a merge."
+fi
+remote="$(printf '%s' "$remote" | tr -d '[:space:]')"
 [[ "$remote" =~ ^[0-9a-f]{40}$ ]] || die "unexpected VERSION: '$remote'"
 if [ "$remote" = "$live" ] && [ "${1:-}" != "--force" ]
 then

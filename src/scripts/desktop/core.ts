@@ -3,6 +3,7 @@ import type { DesktopData, Lang, ProjectConfig, ProjectText, Repo } from "../../
 import type { F1Options } from "../../lib/f1";
 import { translate, type StringKey } from "../../lib/i18n";
 import { monthRange } from "../../lib/activity";
+import { addExtraFiles } from "./fs";
 
 export type Layout = "tile" | "mono" | "float";
 
@@ -67,6 +68,7 @@ export function loadData(raw: DesktopData): void
         REPOS = raw.repos;
         FEATURED = raw.projects;
         MONTHS = monthRange(raw.generated);
+        addExtraFiles(raw.files);
 }
 
 export function t(key: StringKey, vars?: Record<string, string | number>): string

@@ -9,6 +9,23 @@ const FILES: Record<string, string[]> = {
         "~/.eggs": EGGS
 };
 
+// Names of the real dwm config and scripts (contents come from /desktop/extras.json when shown).
+export function addExtraFiles(files: { scripts: string[]; dwm: boolean }): void
+{
+        const home = FILES["~"]!;
+        if (files.scripts.length && !home.includes("Scripts/"))
+        {
+                home.splice(1, 0, "Scripts/");
+                FILES["~/Scripts"] = files.scripts;
+        }
+        if (files.dwm && !home.includes(".config/"))
+        {
+                home.push(".config/");
+                FILES["~/.config"] = ["dwm/"];
+                FILES["~/.config/dwm"] = ["config.h"];
+        }
+}
+
 export function resolve(cwd: string, prev: string, repos: Record<string, Repo>, path?: string): string
 {
         if (!path || path === "~")
@@ -61,7 +78,7 @@ export function repoOfDir(dir: string, repos: Record<string, Repo>): string | nu
 
 export function isDir(dir: string, repos: Record<string, Repo>): boolean
 {
-        if (dir === "~" || dir === "~/projects" || dir === "~/.eggs")
+        if (dir === "~/projects" || dir in FILES)
         {
                 return true;
         }
