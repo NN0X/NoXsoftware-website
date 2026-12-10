@@ -3,10 +3,16 @@ name: Deploy
 # Builds master and publishes it as the assets of a single rolling "site" release. The Raspberry Pi
 # polls that release (server/deploy/pull.sh) and swaps the build in; nothing connects to the Pi.
 # Release downloads are public, so the Pi needs no token.
+#
+# The repo data (commits, activity, new repos, the dwm config and scripts the shell shows) is
+# refreshed from GitHub on every run, and once a day even without a push, so nothing has to be
+# updated by hand. A run whose site would be identical to the live one publishes nothing.
 
 on:
   push:
     branches: [master]
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,32 +32,61 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+
+      - name: Refresh repo data
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # the script only writes when it succeeds, so a failure builds with the committed snapshot
+        run: npm run data || echo "::warning::Repo data refresh failed; building with the committed snapshot"
+
       - run: npm run lint
       - run: npm run check
       - run: npm test
       - run: npm run build
 
+      - name: Version
+        id: version
+        run: |
+          # VERSION names the commit and the data together (still 40 hex digits, as pull.sh expects),
+          # so a daily data refresh is a new version but an unchanged day is not
+          data="$(jq -S 'del(.generated)' src/data/repos.json | sha256sum | cut -c1-64)"
+          version="$(printf '%s %s' "$GITHUB_SHA" "$data" | sha1sum | cut -c1-40)"
+          live="$(curl -fsSL https://github.com/${{ github.repository }}/releases/download/site/VERSION | tr -d '[:space:]' || true)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$version" = "$live" ]
+          then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing changed since the live build $live"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Package
+        if: steps.version.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p package out
           cp -r dist package/site
           cp -r server package/server
-          echo "$GITHUB_SHA" > package/VERSION
+          echo "$VERSION" > package/VERSION
+          echo "$GITHUB_SHA" > package/COMMIT
           tar -czf out/site.tar.gz -C package .
           (cd out && sha256sum site.tar.gz > site.tar.gz.sha256)
-          echo "$GITHUB_SHA" > out/VERSION
+          echo "$VERSION" > out/VERSION
           du -h out/site.tar.gz
 
       - name: Publish
+        if: steps.version.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view site >/dev/null 2>&1 || gh release create site --target "$GITHUB_SHA" \
-            --title "Site build" --notes "The current build of noxsoftware.pl, picked up by the Pi. Replaced on every push to master." \
+            --title "Site build" --notes "The current build of noxsoftware.pl, picked up by the Pi. Replaced on every push to master and when the repo data changes." \
             --prerelease --latest=false
-          # VERSION goes last: the Pi only looks at the archive once VERSION names a new commit
+          # VERSION goes last: the Pi only looks at the archive once VERSION names a new build
           gh release upload site out/site.tar.gz out/site.tar.gz.sha256 --clobber
           gh release upload site out/VERSION --clobber
           git tag -f site "$GITHUB_SHA"
           git push -f origin refs/tags/site
-          gh release edit site --title "Site build ${GITHUB_SHA::7}"
+          gh release edit site --title "Site build ${GITHUB_SHA::7}, data of $(date -u +%F)"
