@@ -23,11 +23,29 @@ export interface Repo
         excerpt?: Excerpt;
 }
 
+export interface AocDay
+{
+        day: number;
+        lang: string;
+        done: boolean;
+        notes: string[];
+}
+
+// Files and data from a few repos that the shell shows; generated with repos.json, served as /desktop/extras.json.
+export interface Extras
+{
+        dwm?: { repo: string; path: string; code: string };
+        scripts?: { repo: string; files: [string, string][] };
+        aoc?: { repo: string; days: AocDay[] };
+        tree?: { repo: string; frames: [string, string][][] };
+}
+
 export interface RepoSnapshot
 {
         generated: string;
         user: string;
         repos: Record<string, Repo>;
+        extras?: Extras;
 }
 
 export interface ProjectConfig
@@ -62,4 +80,6 @@ export interface DesktopData
         url?: string;
         notFound?: boolean;
         forbidden?: boolean;
+        // names only; contents are fetched from /desktop/extras.json when a command needs them
+        files: { scripts: string[]; dwm: boolean };
 }

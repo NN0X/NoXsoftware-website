@@ -78,9 +78,11 @@ shows up on the next page load.
 
 ## Deploys
 
-Every push to `master` runs `.github/workflows/deploy.yml`: lint, type check, tests, build, then it
-replaces the assets of the `site` release (`site.tar.gz`, its SHA-256, and `VERSION`, uploaded
-last). Release downloads are public, so the Pi needs no GitHub token.
+Every push to `master`, and a scheduled run each morning, runs `.github/workflows/deploy.yml`:
+refresh the repo data from GitHub, lint, type check, tests, build, then replace the assets of the
+`site` release (`site.tar.gz`, its SHA-256, and `VERSION`, uploaded last). `VERSION` is a hash of
+the commit and the repo data, so a run that would produce the same site publishes nothing. Release
+downloads are public, so the Pi needs no GitHub token.
 
 `pull.sh` downloads a build only when `VERSION` changed, checks the checksum and that the archive is
 the commit `VERSION` names, unpacks it next to the live one and swaps the `current` symlink in one

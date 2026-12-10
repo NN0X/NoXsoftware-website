@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# data the desktop loads on demand, not pages
+Disallow: /desktop/
+Disallow: /data/
+
+Sitemap: https://noxsoftware.pl/sitemap.xml

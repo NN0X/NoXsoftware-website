@@ -12,6 +12,9 @@ import { loadBrutus, tokenize } from "../demos";
 import { BRUTUS_MIN_KEY } from "../../../lib/cicero";
 import { changeLine, cliLine, findEntry, gridLines, type F1Data, type F1Entry, type F1Options, type F1Sort } from "../../../lib/f1";
 import { F1Missing, loadF1 } from "../../f1load";
+import { loadExtras } from "../extras";
+import { highlight } from "../../../lib/highlight";
+import { aocTime, bag, commitFortunes, swapTreeColours } from "../../../lib/shell";
 import { MAN_PAGE, type StringKey } from "../../../lib/i18n";
 
 type Command = (args: string[]) => number | void;
@@ -61,7 +64,7 @@ const ALIASES: Record<string, string> = {
 const DESCRIPTIONS: Record<string, StringKey> = {
         help: "h.ls", ls: "h.ls", cd: "h.cd", open: "h.open", nvim: "h.open", htop: "h.htop", man: "h.man", git: "h.git", firefox: "h.ff",
         setxkbmap: "h.lang", fortune: "h.fun", cowsay: "h.fun", sl: "h.fun", neofetch: "h.classic", clear: "h.classic", mail: "h.contact",
-        cicero: "h.demo", brutus: "h.demo", dwmc: "h.dwmc", f1ratings: "h.f1"
+        cicero: "h.demo", brutus: "h.demo", dwmc: "h.dwmc", f1ratings: "h.f1", aoc: "h.aoc", christmastree: "h.tree"
 };
 
 // Commands that should stay a surprise: no completion, no listing.
@@ -97,6 +100,10 @@ function render(body: HTMLDivElement, w: Win): void
         let menu: { head: string; items: [string, string][]; idx: number; base: string } | null = null;
         let pending: { line: HTMLDivElement; keys: string; cb: (k: string) => void } | null = null;
         let busy = false;
+        // what Ctrl+C does while a long-running command holds the terminal
+        let interrupt: (() => void) | null = null;
+        let nextFortune: (() => [string, string]) | null = null;
+        const doctorBags = new Map<string[], () => string>();
         let mode: "doctor" | null = null;
         let emacsTries = 0;
         let codeTries = 0;
@@ -174,7 +181,7 @@ function render(body: HTMLDivElement, w: Win): void
                 }
                 else
                 {
-                        cmd = isTree ? "cd " + f : "cat " + f;
+                        cmd = (isTree ? "cd " : "cat ") + (d === cwd ? f : d + "/" + f);
                 }
                 if (!cmd)
                 {
@@ -349,12 +356,160 @@ function render(body: HTMLDivElement, w: Win): void
                         const m = text.match(re);
                         if (m)
                         {
-                                const pick = options[Math.floor(Math.random() * options.length)] ?? "";
+                                const pick = doctorPick(options);
                                 reply = pick.replace("{0}", m[0]).replace("{1}", (m[1] ?? "").replace(/[.!]+$/, ""));
                                 break;
                         }
                 }
-                print(esc(reply ?? DOCTOR_DEFAULT[Math.floor(Math.random() * DOCTOR_DEFAULT.length)]), "p");
+                print(esc(reply ?? doctorPick(DOCTOR_DEFAULT)), "p");
+        }
+
+        // the doctor does not repeat himself until he has run out of things to say
+        function doctorPick(options: string[]): string
+        {
+                let next = doctorBags.get(options);
+                if (!next)
+                {
+                        next = bag(options);
+                        doctorBags.set(options, next);
+                }
+                return next();
+        }
+
+        // ~/.config/dwm/config.h and ~/Scripts/*.sh are the real files from the DWM and Arch-Utility-Scripts repos
+        function isExtraFile(full: string): boolean
+        {
+                return full === "~/.config/dwm/config.h" || (full.startsWith("~/Scripts/") && isFile(full, REPOS));
+        }
+
+        function catExtra(full: string): void
+        {
+                const out = print("loading " + esc(full) + "...", "f");
+                loadExtras().then((x) =>
+                {
+                        let repo = "";
+                        let path = "";
+                        let code: string | undefined;
+                        if (full === "~/.config/dwm/config.h" && x.dwm)
+                        {
+                                ({ repo, path, code } = x.dwm);
+                        }
+                        else if (x.scripts)
+                        {
+                                repo = x.scripts.repo;
+                                path = full.slice("~/Scripts/".length);
+                                code = x.scripts.files.find(([name]) => name === path)?.[1];
+                        }
+                        if (code === undefined)
+                        {
+                                throw new Error("not in this build");
+                        }
+                        const url = "https://github.com/" + data.user + "/" + repo + "/blob/HEAD/" + path;
+                        out.className = "";
+                        out.innerHTML = "<span class=\"f\"># </span><a href=\"" + esc(url) + "\">" + esc(url.replace("https://", "")) + "</a><pre>" + highlight(code.replace(/\n$/, ""), path.endsWith(".sh") ? "sh" : "c").join("\n") + "</pre>";
+                        scroll();
+                }).catch((err: Error) =>
+                {
+                        out.className = "r";
+                        out.textContent = "cat: " + full + ": " + err.message;
+                });
+        }
+
+        // tree.py from the ChristmasTree repo, run at build time; animate() is the only part done here
+        function christmasTree(): number
+        {
+                const out = print("loading tree.py output...", "f");
+                busy = true;
+                const finish = (): void =>
+                {
+                        busy = false;
+                        interrupt = null;
+                        drawPrompt();
+                        scroll();
+                };
+                loadExtras().then((x) =>
+                {
+                        const frames = x.tree?.frames;
+                        const first = frames?.[Math.floor(Math.random() * frames.length)];
+                        if (!first)
+                        {
+                                throw new Error("ChristmasTree/tree.py was not available when the site was built");
+                        }
+                        let runs = first;
+                        const draw = (): void =>
+                        {
+                                out.innerHTML = "<pre class=\"xmas\">" + runs.map(([cls, text]) => cls ? "<span class=\"" + cls + "\">" + esc(text) + "</span>" : esc(text)).join("") + "</pre>";
+                                scroll();
+                        };
+                        out.className = "";
+                        draw();
+                        if (reducedMotion())
+                        {
+                                print("Merry Christmas!", "y b");
+                                finish();
+                                return;
+                        }
+                        const hint = print("^C to stop", "f");
+                        let ticks = 0;
+                        const timer = setInterval(() =>
+                        {
+                                runs = swapTreeColours(runs);
+                                draw();
+                                if (++ticks >= 60)
+                                {
+                                        interrupt?.();
+                                }
+                        }, 500);
+                        interrupt = () =>
+                        {
+                                clearInterval(timer);
+                                hint.remove();
+                                print("Merry Christmas!", "y b");
+                                finish();
+                        };
+                }).catch((err: Error) =>
+                {
+                        out.className = "r";
+                        out.textContent = "christmastree: " + err.message;
+                        finish();
+                });
+                return 0;
+        }
+
+        function aoc(args: string[]): number
+        {
+                const out = print("loading...", "f");
+                loadExtras().then((x) =>
+                {
+                        if (!x.aoc)
+                        {
+                                throw new Error("AdventOfCode-2025 was not available when the site was built");
+                        }
+                        const base = "https://github.com/" + data.user + "/" + x.aoc.repo;
+                        const one = x.aoc.days.find((d) => String(d.day) === args[0]);
+                        out.className = "";
+                        if (one)
+                        {
+                                out.innerHTML = "<span class=\"b\">Day " + one.day + "</span> · " + esc(one.lang) + (one.done ? " <span class=\"y\">★★</span>" : "") + "\n"
+                                        + one.notes.map((n) => "  " + esc(n)).join("\n") + "\n<a href=\"" + esc(base + "/tree/HEAD/day" + one.day) + "\">" + esc((base + "/tree/HEAD/day" + one.day).replace("https://", "")) + "</a>";
+                        }
+                        else
+                        {
+                                const rows = x.aoc.days.map((d) =>
+                                {
+                                        const times = d.notes.map(aocTime).filter(Boolean).join(" / ");
+                                        return runBtn(String(d.day).padStart(2), "aoc " + d.day) + "  " + esc(d.lang.padEnd(12)) + "  " + (d.done ? "<span class=\"y\">★★</span>" : "<span class=\"f\">··</span>") + (times ? "  <span class=\"f\">" + esc(times) + "</span>" : "");
+                                });
+                                const stars = x.aoc.days.filter((d) => d.done).length * 2;
+                                out.innerHTML = "<span class=\"b\">Advent of Code 2025</span> <span class=\"f\">· a different language every day · </span><span class=\"y\">" + stars + "★</span>\n" + rows.join("\n") + "\n<a href=\"" + esc(base) + "\">" + esc(base.replace("https://", "")) + "</a>";
+                        }
+                        scroll();
+                }).catch((err: Error) =>
+                {
+                        out.className = "r";
+                        out.textContent = "aoc: " + err.message;
+                });
+                return 0;
         }
 
         // `f1ratings print|change`, printing exactly what F1Ratings' main.py prints
@@ -408,7 +563,7 @@ function render(body: HTMLDivElement, w: Win): void
                 help: () =>
                 {
                         print("<span class=\"b\">" + esc(t("help.title")) + "</span>");
-                        const rows: [string, StringKey][] = [["ls", "h.ls"], ["projects", "h.cd"], ["open sulla", "h.open"], ["open cicero demo", "h.sec"], ["cicero great product", "h.demo"], ["brutus et-tu do not trust me", "h.demo"], ["f1ratings print", "h.f1"], ["htop", "h.htop"], ["firefox noxsoftware.pl", "h.ff"], ["man nox", "h.man"], ["mail", "h.contact"], ["git log", "h.git"], [S.lang === "pl" ? "setxkbmap us" : "setxkbmap pl", "h.lang"], ["dwmc setlayout monocle", "h.dwmc"], ["fortune", "h.fun"], ["cowsay", "h.fun"], ["sl", "h.fun"], ["neofetch", "h.classic"], ["clear", "h.classic"]];
+                        const rows: [string, StringKey][] = [["ls", "h.ls"], ["projects", "h.cd"], ["open sulla", "h.open"], ["open cicero demo", "h.sec"], ["cicero great product", "h.demo"], ["brutus et-tu do not trust me", "h.demo"], ["f1ratings print", "h.f1"], ["htop", "h.htop"], ["firefox noxsoftware.pl", "h.ff"], ["man nox", "h.man"], ["mail", "h.contact"], ["git log", "h.git"], [S.lang === "pl" ? "setxkbmap us" : "setxkbmap pl", "h.lang"], ["dwmc setlayout monocle", "h.dwmc"], ["aoc", "h.aoc"], ["cat ~/.config/dwm/config.h", "h.dwmcfg"], ["christmastree", "h.tree"], ["fortune", "h.fun"], ["cowsay", "h.fun"], ["sl", "h.fun"], ["neofetch", "h.classic"], ["clear", "h.classic"]];
                         print(rows.map(([c, d]) => "  " + runBtn(c, c) + " ".repeat(Math.max(2, 32 - c.length)) + "<span class=\"d\">" + esc(t(d)) + "</span>").join("\n"));
                         print(esc(t("h.secret")), "f");
                 },
@@ -452,6 +607,11 @@ function render(body: HTMLDivElement, w: Win): void
                         if (full === "~/.zshrc")
                         {
                                 print("<span class=\"f\"># ~/.zshrc (website edition)</span>\n<span class=\"p\">export</span> ZSH=<span class=\"g\">\"$HOME/.oh-my-zsh\"</span>\nZSH_THEME=<span class=\"g\">\"robbyrussell\"</span>\nplugins=(git zsh-autosuggestions zsh-syntax-highlighting)\n<span class=\"p\">setopt</span> autocd correct\n<span class=\"p\">export</span> EDITOR=nvim\n<span class=\"p\">alias</span> vim=<span class=\"g\">'nvim'</span>\n<span class=\"p\">alias</span> python=<span class=\"g\">'echo \"have you tried C++?\"'</span>");
+                                return 0;
+                        }
+                        if (isExtraFile(full))
+                        {
+                                catExtra(full);
                                 return 0;
                         }
                         if (full.startsWith("~/.eggs/") && isFile(full, REPOS))
@@ -744,6 +904,11 @@ function render(body: HTMLDivElement, w: Win): void
                 },
                 python: (a) =>
                 {
+                        if (repoHere() === "ChristmasTree" && a[0] === "tree.py")
+                        {
+                                print("have you tried C++? <span class=\"f\">(running it anyway)</span>");
+                                return christmasTree();
+                        }
                         if (repoHere() === "F1Ratings" && a[0] === "main.py")
                         {
                                 print("have you tried C++? <span class=\"f\">(running it anyway)</span>");
@@ -807,9 +972,13 @@ function render(body: HTMLDivElement, w: Win): void
                         all.sort((x, y) => y[0].localeCompare(x[0]));
                         print(all.slice(0, 10).map(([date, hash, name, msg]) => "<a class=\"y\" href=\"https://github.com/" + esc(data.user) + "/" + esc(name) + "/commit/" + esc(hash) + "\">" + esc(hash) + "</a> <span class=\"f\">" + esc(date) + "</span> " + (repo ? "" : runBtn(name, "open " + nameOf(name).toLowerCase(), "dir") + ": ") + esc(msg)).join("\n"));
                 },
+                aoc,
+                christmastree: () => christmasTree(),
                 fortune: () =>
                 {
-                        const [quote, source] = FORTUNES[Math.floor(Math.random() * FORTUNES.length)] ?? FORTUNES[0]!;
+                        // the hand-picked ones plus commit messages from every repo, no repeats until all were shown
+                        nextFortune ??= bag([...FORTUNES, ...commitFortunes(REPOS)]);
+                        const [quote, source] = nextFortune();
                         print("\"" + esc(quote) + "\"\n        <span class=\"f\">-- " + esc(source) + "</span>");
                 },
                 cowsay: (a) =>
@@ -1301,6 +1470,10 @@ function render(body: HTMLDivElement, w: Win): void
         {
                 if (busy)
                 {
+                        if (interrupt && ((e.ctrlKey && e.key.toLowerCase() === "c") || e.key === "Escape" || e.key === "q"))
+                        {
+                                interrupt();
+                        }
                         e.preventDefault();
                         return;
                 }
