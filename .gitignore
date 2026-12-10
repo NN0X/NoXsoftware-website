@@ -1,1 +1,7 @@
-﻿.vscode/*
+.vscode/*
+node_modules/
+dist/
+.astro/
+.cache/
+public/data/
+__pycache__/
