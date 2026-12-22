@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for a new build of The Hexagon Island every five minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

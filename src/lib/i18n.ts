@@ -68,7 +68,14 @@ const STRINGS = {
                 "f1.missing": "The ratings have not been generated yet. The Pi recomputes them after every race weekend.",
                 "f1.onPi": "on the server", "f1.locally": "locally, with synthetic data",
                 "f1.plainTitle": "XRating", "f1.plainNote": "Computed by F1Ratings from the Kaggle Formula 1 dataset and refreshed after every race weekend. Click a column to sort.",
-                "f1.noscript": "The ratings table needs JavaScript. The raw data is at /data/f1.json."
+                "f1.noscript": "The ratings table needs JavaScript. The raw data is at /data/f1.json.",
+                "h.game": "play my board game right here (tag game)",
+                "md.play": "→ play it in the play tab above (tag game)",
+                "site.play": "Play it at {u}",
+                "site.private": "The source code is not public.",
+                "hx.about": "A board game of settling, trading and building on a hexagonal island, for 3 to 6 players or against bots. No account needed.",
+                "hx.play": "Play", "hx.rules": "How to play", "hx.tab": "Open in a new tab ↗", "hx.quit": "← Leave", "hx.note": "Enter plays · q closes the window",
+                "hx.seat": "Your seat is remembered: leaving does not give it up."
         },
         pl:
         {
@@ -136,7 +143,14 @@ const STRINGS = {
                 "f1.missing": "Ratingi nie zostały jeszcze wygenerowane. Raspberry Pi przelicza je po każdym weekendzie wyścigowym.",
                 "f1.onPi": "na serwerze", "f1.locally": "lokalnie, z danymi syntetycznymi",
                 "f1.plainTitle": "XRating", "f1.plainNote": "Policzone przez F1Ratings ze zbioru danych Formuły 1 z Kaggle i odświeżane po każdym weekendzie wyścigowym. Kliknij kolumnę, aby sortować.",
-                "f1.noscript": "Tabela ratingów wymaga JavaScriptu. Surowe dane są pod /data/f1.json."
+                "f1.noscript": "Tabela ratingów wymaga JavaScriptu. Surowe dane są pod /data/f1.json.",
+                "h.game": "zagraj tutaj w moją grę planszową (tag game)",
+                "md.play": "→ zagraj w zakładce play powyżej (tag game)",
+                "site.play": "Zagraj na {u}",
+                "site.private": "Kod źródłowy nie jest publiczny.",
+                "hx.about": "Gra planszowa o osiedlaniu się, handlu i budowaniu na sześciokątnej wyspie, dla 3 do 6 graczy albo przeciwko botom. Bez zakładania konta.",
+                "hx.play": "Graj", "hx.rules": "Jak grać", "hx.tab": "Otwórz w nowej karcie ↗", "hx.quit": "← Wyjdź", "hx.note": "Enter zaczyna grę · q zamyka okno",
+                "hx.seat": "Twoje miejsce zostaje zapamiętane: wyjście z okna go nie zwalnia."
         }
 } as const;
 

@@ -58,6 +58,11 @@ export interface ProjectConfig
         authors?: string;
         demo?: string;
         excerpt?: { path: string; from: number; to: number; lang: string };
+        // The repository is not public: its page links to no code or commits, and its entry in
+        // repos.json is written by hand (the refresh keeps it). Drop this once it is public.
+        private?: boolean;
+        // Where it can be played or used; also opened by the game window.
+        play?: string;
 }
 
 export interface ProjectText

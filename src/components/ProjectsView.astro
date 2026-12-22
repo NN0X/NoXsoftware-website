@@ -1,6 +1,6 @@
 ---
 import type { Lang } from "../data/types";
-import { SITE_REPOS, pathFor, slugOf, totalCommits } from "../data/site";
+import { PROJECTS, SITE_REPOS, pathFor, slugOf, totalCommits } from "../data/site";
 import { translate } from "../lib/i18n";
 import TopBar from "./TopBar.astro";
 import Footer from "./Footer.astro";
@@ -31,7 +31,7 @@ const repos = Object.entries(SITE_REPOS).sort((a, b) => b[1].last.localeCompare(
                                         <td><a href={pathFor(lang, "/projects/" + slugOf(name) + "/")}>{name}</a>{r.description && <div class="muted">{r.description}</div>}</td>
                                         <td>{r.lang}</td>
                                         <td class="date">{r.last}</td>
-                                        <td class="num">{totalCommits(name)}</td>
+                                        <td class="num">{PROJECTS.find((p) => p.repo === name)?.private ? "–" : totalCommits(name)}</td>
                                 </tr>
                         ))}
                 </tbody>

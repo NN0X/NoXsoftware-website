@@ -1,7 +1,7 @@
 // A small but real browser: tabs, history, an address bar and bookmarks. It renders about: pages and
 // noxsoftware.pl itself (the same content as the plain pages). Other sites refuse to be framed, exactly
 // as they would in a real iframe, so they get Firefox's own error page with an "open in new window" link.
-import { FEATURED, REPOS, data, el, meta, t, total, type Win } from "../core";
+import { FEATURED, REPOS, data, el, gameUrl, meta, t, total, type Win } from "../core";
 import { openProject, register } from "../wm";
 import { renderBar } from "../bar";
 import { esc } from "../../../lib/esc";
@@ -118,6 +118,7 @@ function render(body: HTMLDivElement, w: Win): void
                         ["@", t("ff.mail"), "mailto:nox@noxsoftware.pl"],
                         ["GH", "GitHub", "https://github.com/" + data.user],
                         ["in", "LinkedIn", "https://linkedin.com/in/tomasz-sarkowicz"],
+                        ["⬡", "The Hexagon Island", gameUrl()],
                         ["Su", "Sulla", SITE + "/projects/sulla"],
                         ["T2", "TDC2", SITE + "/projects/tdc2"],
                         ["dw", "dwm config", "https://github.com/" + data.user + "/DWM"],
@@ -221,7 +222,7 @@ function render(body: HTMLDivElement, w: Win): void
                                 prose.innerHTML = m.html;
                                 box.append(prose);
                         }
-                        box.append(el("h2", "", t("md.glance")), el("p", "", t("f.lang") + ": " + (info.lang || "-") + " · " + t("f.commits") + ": " + total(repo) + " · " + t("f.last") + ": " + info.last + (m.license ? " · " + t("f.lic") + ": " + m.license : "")));
+                        box.append(el("h2", "", t("md.glance")), el("p", "", t("f.lang") + ": " + (info.lang || "-") + (m.isPrivate ? "" : " · " + t("f.commits") + ": " + total(repo) + " · " + t("f.last") + ": " + info.last) + (m.license ? " · " + t("f.lic") + ": " + m.license : "")));
                         const latest = info.log[0];
                         if (latest)
                         {
@@ -231,7 +232,12 @@ function render(body: HTMLDivElement, w: Win): void
                         const nvim = el("button", "lnk", t("ff.openNvim"));
                         nvim.type = "button";
                         nvim.addEventListener("click", () => openProject(repo));
-                        row.append(external("github.com/" + data.user + "/" + repo + " ↗", "https://github.com/" + data.user + "/" + repo), document.createTextNode(" · "), nvim, document.createTextNode(" · "), link("← noxsoftware.pl", SITE));
+                        const source = m.isPrivate ? document.createTextNode(t("site.private")) : external("github.com/" + data.user + "/" + repo + " ↗", "https://github.com/" + data.user + "/" + repo);
+                        if (m.play)
+                        {
+                                row.append(link(m.play.replace("https://", ""), gameUrl()), document.createTextNode(" · "));
+                        }
+                        row.append(source, document.createTextNode(" · "), nvim, document.createTextNode(" · "), link("← noxsoftware.pl", SITE));
                         box.append(row);
                         return m.name + " — NoXsoftware";
                 }
@@ -283,6 +289,16 @@ function render(body: HTMLDivElement, w: Win): void
                 if (host === SITE)
                 {
                         return sitePage(m?.[2] ?? "/");
+                }
+                // the one other site that lets this one frame it
+                if (host && host === new URL(gameUrl()).host)
+                {
+                        const frame = el("iframe", "full");
+                        frame.src = u;
+                        frame.title = "The Hexagon Island";
+                        frame.allow = "clipboard-write";
+                        page.append(frame);
+                        return "The Hexagon Island";
                 }
                 return blocked(u, host || u);
         }

@@ -1,0 +1,9 @@
+[Unit]
+Description=Install the newest build of The Hexagon Island
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=noxsoftware
+ExecStart=/var/www/noxsoftware/current/server/hexisland/pull.sh

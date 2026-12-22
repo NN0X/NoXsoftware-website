@@ -1,0 +1,7 @@
+[Unit]
+Description=Restart The Hexagon Island after an update
+
+[Service]
+Type=oneshot
+# games are saved move by move and players reconnect by themselves
+ExecStart=/usr/bin/systemctl try-restart noxsoftware-hexisland.service

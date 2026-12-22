@@ -9,6 +9,7 @@ import "./windows/zsh";
 import "./windows/htop";
 import "./windows/nvim";
 import "./windows/f1";
+import "./windows/hexisland";
 import "./windows/firefox";
 
 declare global
@@ -127,6 +128,7 @@ export function boot(): void
                 spawn("htop", 1);
                 spawn("nvim", 2);
                 spawn("f1", 3);
+                spawn("hexisland", 4);
                 spawn("firefox", 9);
                 S.focused[1] = term;
                 renderHint();

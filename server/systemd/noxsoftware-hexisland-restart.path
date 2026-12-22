@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch for a newly installed build of The Hexagon Island
+
+[Path]
+PathChanged=/var/www/hexisland/.deployed
+
+[Install]
+WantedBy=multi-user.target
