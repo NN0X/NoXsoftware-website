@@ -1,5 +1,5 @@
 [Unit]
-Description=The Hexagon Island game server (play.noxsoftware.pl)
+Description=The Hexagon Island game server (island.noxsoftware.pl)
 Wants=network-online.target
 After=network-online.target
 

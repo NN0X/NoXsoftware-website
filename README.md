@@ -37,8 +37,8 @@ The F1 ratings are not part of the build. The Pi re-runs
 `/data/f1.json`, which the f1 window, `f1ratings` and `/projects/f1ratings/` read at runtime; see
 [`server/README.md`](server/README.md). Without the file they say the ratings are not generated yet.
 
-[The Hexagon Island](https://play.noxsoftware.pl) is a separate program on the same Pi, at
-`play.noxsoftware.pl`; the `hexisland` window on tag `game` shows it in a frame, which the game
+[The Hexagon Island](https://island.noxsoftware.pl) is a separate program on the same Pi, at
+`island.noxsoftware.pl`; the `hexisland` window on tag `game` shows it in a frame, which the game
 server allows for this site only (so not for `localhost`). See [`server/README.md`](server/README.md).
 
 The repo data needs no maintenance. Every deploy, and a scheduled one each day, runs `npm run data`,

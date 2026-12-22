@@ -109,7 +109,7 @@ the previous file stays, so the site keeps the last good ratings.
 The dataset is public and `kagglehub` downloads it without an account. Should Kaggle start
 requiring one, put an API token in `/var/lib/noxsoftware/.kaggle/kaggle.json` (mode 600).
 
-## The Hexagon Island (play.noxsoftware.pl)
+## The Hexagon Island (island.noxsoftware.pl)
 
 ```
 game repository: `make publish` ─▶ uploads the "hexisland" release here
@@ -119,7 +119,7 @@ Pi:  noxsoftware-hexisland-update.timer ─▶ hexisland/pull.sh ◀──┘
         /var/www/hexisland/current ─▶ releases/<version>
         touches .deployed ─▶ noxsoftware-hexisland-restart.path restarts the game
      noxsoftware-hexisland.service  127.0.0.1:8090, games in /var/lib/hexisland
-        Apache: play.noxsoftware.pl ─▶ 127.0.0.1:8090
+        Apache: island.noxsoftware.pl ─▶ 127.0.0.1:8090
 ```
 
 The game is one program that serves its own website, with no database. Its source repository is
@@ -131,7 +131,7 @@ and waits for a different build.
 ### Setup
 
 ```sh
-# 1. DNS: in Cloudflare, add a proxied CNAME "play" pointing to noxsoftware.pl
+# 1. DNS: in Cloudflare, add a proxied CNAME "island" pointing to noxsoftware.pl
 
 # 2. the first build (publish one from the game's repository first)
 sudo mkdir -p /var/www/hexisland && sudo chown noxsoftware: /var/www/hexisland
@@ -149,7 +149,7 @@ sudo a2enmod proxy proxy_http && sudo systemctl reload apache2
 
 ```apache
 <VirtualHost *:80>
-        ServerName play.noxsoftware.pl
+        ServerName island.noxsoftware.pl
         # Game updates are streams: pass everything on at once. The server says something at least
         # every 20 seconds, so a silent connection is a dead one.
         ProxyPass / http://127.0.0.1:8090/ flushpackets=on timeout=60
@@ -157,7 +157,7 @@ sudo a2enmod proxy proxy_http && sudo systemctl reload apache2
 ```
 
 Add the same TLS and Cloudflare lines as in the main virtual host; the certificate must cover
-`play.noxsoftware.pl`. Every open game holds one Apache connection, so `MaxRequestWorkers` (150 by
+`island.noxsoftware.pl`. Every open game holds one Apache connection, so `MaxRequestWorkers` (150 by
 default) is also the limit on players and spectators at the same time.
 
 ```sh
