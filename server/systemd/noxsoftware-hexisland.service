@@ -1,0 +1,28 @@
+[Unit]
+Description=The Hexagon Island game server (play.noxsoftware.pl)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# Only Apache talks to it. Cloudflare passes the player's address in CF-Connecting-IP; the limits per
+# player depend on it.
+ExecStart=/var/www/hexisland/current/hexisland-server -addr 127.0.0.1:8090 -static /var/www/hexisland/current/web -data ${STATE_DIRECTORY} -expire 2160h -client-ip-header CF-Connecting-IP -embed-from https://noxsoftware.pl,https://www.noxsoftware.pl
+DynamicUser=yes
+StateDirectory=hexisland
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+# the website shares this Pi
+MemoryMax=512M
+Nice=5
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,7 +1,7 @@
 // st running zsh with oh-my-zsh: robbyrussell prompt, git plugin, zsh-syntax-highlighting,
 // zsh-autosuggestions, menu completion, history substring search, setopt autocd correct.
 import { FEATURED, REPOS, S, data, el, findRepo, meta, nameOf, reducedMotion, t, type Win } from "../core";
-import { kill, openProject, openSingle, register, setLayout, step, view, zoom } from "../wm";
+import { kill, openGame, openProject, openSingle, register, setLayout, step, view, zoom } from "../wm";
 import { renderBar, setLang } from "../bar";
 import { launcherOpen } from "../dmenu";
 import { bsod, reboot } from "../fx";
@@ -64,7 +64,7 @@ const ALIASES: Record<string, string> = {
 const DESCRIPTIONS: Record<string, StringKey> = {
         help: "h.ls", ls: "h.ls", cd: "h.cd", open: "h.open", nvim: "h.open", htop: "h.htop", man: "h.man", git: "h.git", firefox: "h.ff",
         setxkbmap: "h.lang", fortune: "h.fun", cowsay: "h.fun", sl: "h.fun", neofetch: "h.classic", clear: "h.classic", mail: "h.contact",
-        cicero: "h.demo", brutus: "h.demo", dwmc: "h.dwmc", f1ratings: "h.f1", aoc: "h.aoc", christmastree: "h.tree"
+        cicero: "h.demo", brutus: "h.demo", dwmc: "h.dwmc", f1ratings: "h.f1", hexisland: "h.game", aoc: "h.aoc", christmastree: "h.tree"
 };
 
 // Commands that should stay a surprise: no completion, no listing.
@@ -563,7 +563,7 @@ function render(body: HTMLDivElement, w: Win): void
                 help: () =>
                 {
                         print("<span class=\"b\">" + esc(t("help.title")) + "</span>");
-                        const rows: [string, StringKey][] = [["ls", "h.ls"], ["projects", "h.cd"], ["open sulla", "h.open"], ["open cicero demo", "h.sec"], ["cicero great product", "h.demo"], ["brutus et-tu do not trust me", "h.demo"], ["f1ratings print", "h.f1"], ["htop", "h.htop"], ["firefox noxsoftware.pl", "h.ff"], ["man nox", "h.man"], ["mail", "h.contact"], ["git log", "h.git"], [S.lang === "pl" ? "setxkbmap us" : "setxkbmap pl", "h.lang"], ["dwmc setlayout monocle", "h.dwmc"], ["aoc", "h.aoc"], ["cat ~/.config/dwm/config.h", "h.dwmcfg"], ["christmastree", "h.tree"], ["fortune", "h.fun"], ["cowsay", "h.fun"], ["sl", "h.fun"], ["neofetch", "h.classic"], ["clear", "h.classic"]];
+                        const rows: [string, StringKey][] = [["ls", "h.ls"], ["projects", "h.cd"], ["open sulla", "h.open"], ["open cicero demo", "h.sec"], ["cicero great product", "h.demo"], ["brutus et-tu do not trust me", "h.demo"], ["f1ratings print", "h.f1"], ["hexisland", "h.game"], ["htop", "h.htop"], ["firefox noxsoftware.pl", "h.ff"], ["man nox", "h.man"], ["mail", "h.contact"], ["git log", "h.git"], [S.lang === "pl" ? "setxkbmap us" : "setxkbmap pl", "h.lang"], ["dwmc setlayout monocle", "h.dwmc"], ["aoc", "h.aoc"], ["cat ~/.config/dwm/config.h", "h.dwmcfg"], ["christmastree", "h.tree"], ["fortune", "h.fun"], ["cowsay", "h.fun"], ["sl", "h.fun"], ["neofetch", "h.classic"], ["clear", "h.classic"]];
                         print(rows.map(([c, d]) => "  " + runBtn(c, c) + " ".repeat(Math.max(2, 32 - c.length)) + "<span class=\"d\">" + esc(t(d)) + "</span>").join("\n"));
                         print(esc(t("h.secret")), "f");
                 },
@@ -631,7 +631,7 @@ function render(body: HTMLDivElement, w: Win): void
                                 print("open: no project matches '" + esc(a[0] ?? "") + "'. try: " + runBtn("ls ~/projects", "ls ~/projects"), "r");
                                 return 1;
                         }
-                        const sections: Record<string, string> = { readme: "readme", code: "code", src: "code", log: "log", git: "log", demo: "demo", ratings: "ratings", f1: "ratings" };
+                        const sections: Record<string, string> = { readme: "readme", code: "code", src: "code", log: "log", git: "log", demo: "demo", ratings: "ratings", f1: "ratings", play: "play" };
                         openProject(repo, sections[(a[1] ?? "").toLowerCase()]);
                         return 0;
                 },
@@ -722,6 +722,17 @@ function render(body: HTMLDivElement, w: Win): void
                                 }
                         }
                         openSingle("f1", 3).f1?.(o);
+                },
+                hexisland: (a) =>
+                {
+                        const sub = a[0] ?? "";
+                        if (sub && sub !== "rules")
+                        {
+                                const help = ["help", "--help", "-h"].includes(sub);
+                                print((help ? "" : "hexisland: unknown option '" + esc(sub) + "'\n") + "Usage: hexisland         play The Hexagon Island on tag game\n       hexisland rules   how to play\n<span class=\"f\"># about it: </span>" + runBtn("open hexisland", "open hexisland"), help ? "" : "r");
+                                return help ? 0 : 1;
+                        }
+                        openGame(sub);
                 },
                 mail: () => void print("mail: compose in your own client → <a href=\"mailto:nox@noxsoftware.pl\">nox@noxsoftware.pl</a>\n<span class=\"f\"># plain text please; messages containing links are discarded</span>"),
                 cicero: (a) =>
@@ -968,6 +979,11 @@ function render(body: HTMLDivElement, w: Win): void
                                                 all.push([date, hash, name, msg]);
                                         }
                                 }
+                        }
+                        if (repo && meta(repo).isPrivate)
+                        {
+                                print(esc(t("site.private")), "f");
+                                return 0;
                         }
                         all.sort((x, y) => y[0].localeCompare(x[0]));
                         print(all.slice(0, 10).map(([date, hash, name, msg]) => "<a class=\"y\" href=\"https://github.com/" + esc(data.user) + "/" + esc(name) + "/commit/" + esc(hash) + "\">" + esc(hash) + "</a> <span class=\"f\">" + esc(date) + "</span> " + (repo ? "" : runBtn(name, "open " + nameOf(name).toLowerCase(), "dir") + ": ") + esc(msg)).join("\n"));

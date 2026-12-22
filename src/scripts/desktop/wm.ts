@@ -293,6 +293,13 @@ export function openProject(repo: string | null, section?: string): Win
         return w;
 }
 
+export function openGame(page?: string): Win
+{
+        const w = openSingle("hexisland", 4);
+        w.play?.(page);
+        return w;
+}
+
 export function spawnTerm(): void
 {
         const w = spawn("zsh", S.tag, null, true);

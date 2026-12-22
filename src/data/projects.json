@@ -74,6 +74,15 @@
                         "key": "p",
                         "license": "MIT",
                         "excerpt": { "path": "src/controllers/AppController.php", "from": 1, "to": 20, "lang": "php" }
+                },
+                {
+                        "slug": "hexisland",
+                        "repo": "TheHexagonIsland",
+                        "name": "The Hexagon Island",
+                        "key": "h",
+                        "license": "Apache 2.0 + Commons Clause",
+                        "private": true,
+                        "play": "https://play.noxsoftware.pl"
                 }
         ]
 }

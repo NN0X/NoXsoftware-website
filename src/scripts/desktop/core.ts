@@ -28,6 +28,7 @@ export interface Win
         home?: () => void;
         go?: (url: string) => void;
         f1?: (o: F1Options) => void;
+        play?: (page?: string) => void;
 }
 
 export interface ProjectMeta
@@ -41,6 +42,8 @@ export interface ProjectMeta
         authors?: string;
         demo?: string;
         key?: string;
+        isPrivate?: boolean;
+        play?: string;
         featured: boolean;
 }
 
@@ -49,13 +52,13 @@ export let REPOS: Record<string, Repo> = {};
 export let FEATURED: (ProjectConfig & { text: Record<Lang, ProjectText> })[] = [];
 export let MONTHS: string[] = [];
 
-export const TAGS = ["~", "dev", "f1", "4", "5", "6", "7", "8", "www"];
+export const TAGS = ["~", "dev", "f1", "game", "5", "6", "7", "8", "www"];
 
 export const S = {
         lang: "en" as Lang,
         tag: 1,
         // pertag patch: every tag keeps its own layout
-        layouts: { 1: "tile", 2: "mono", 3: "mono", 9: "mono" } as Record<number, Layout>,
+        layouts: { 1: "tile", 2: "mono", 3: "mono", 4: "mono", 9: "mono" } as Record<number, Layout>,
         wins: [] as Win[],
         focused: {} as Record<number, Win | undefined>,
         seq: 0,
@@ -115,7 +118,7 @@ export function meta(repo: string): ProjectMeta
                 return { repo, name: repo, slug: repo.toLowerCase(), sub: REPOS[repo]?.description ?? "", html: "", featured: false };
         }
         const text = p.text[S.lang] ?? p.text.en;
-        return { repo, name: p.name, slug: p.slug, sub: text.sub, html: text.html, license: p.license, authors: p.authors, demo: p.demo, key: p.key, featured: true };
+        return { repo, name: p.name, slug: p.slug, sub: text.sub, html: text.html, license: p.license, authors: p.authors, demo: p.demo, key: p.key, isPrivate: p.private, play: p.play, featured: true };
 }
 
 export function nameOf(repo: string): string
@@ -136,8 +139,15 @@ export function findRepo(query: string | undefined): string | undefined
         }
         const q = query.toLowerCase().replace(/\/$/, "").replace(/^.*\//, "");
         const names = Object.keys(REPOS);
-        return names.find((r) => r.toLowerCase() === q || nameOf(r).toLowerCase() === q)
+        return names.find((r) => r.toLowerCase() === q || nameOf(r).toLowerCase() === q || meta(r).slug === q)
                 ?? names.find((r) => r.toLowerCase().startsWith(q) || nameOf(r).toLowerCase().startsWith(q));
+}
+
+// The Hexagon Island: where the game server lives, and the page a visitor of this site gets.
+export function gameUrl(page = ""): string
+{
+        const base = FEATURED.find((p) => p.play)?.play ?? "";
+        return base + "/?lang=" + S.lang + (page ? "#/" + page : "");
 }
 
 export function pathFor(lang: Lang, path: string): string

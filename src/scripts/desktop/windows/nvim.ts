@@ -1,7 +1,7 @@
 // nvim: a dashboard of the featured projects, then one buffer per project
 // (README, a code excerpt, git log and, where there is one, a demo), drawn in a render-markdown style.
-import { FEATURED, MONTHS, REPOS, S, data, el, meta, t, total, type Win } from "../core";
-import { kill, narrow, openSingle, register } from "../wm";
+import { FEATURED, MONTHS, REPOS, S, data, el, gameUrl, meta, t, total, type Win } from "../core";
+import { kill, narrow, openGame, openSingle, register } from "../wm";
 import { renderBar, setLang, syncUrl } from "../bar";
 import { esc } from "../../../lib/esc";
 import { activityChart } from "../../../lib/activity";
@@ -243,7 +243,10 @@ function render(body: HTMLDivElement, w: Win): void
                 {
                         buffers.push(["code", info.excerpt.path.split("/").pop() ?? "code", "λ"]);
                 }
-                buffers.push(["log", "git log", "●"]);
+                if (!m.isPrivate)
+                {
+                        buffers.push(["log", "git log", "●"]);
+                }
                 if (m.demo)
                 {
                         buffers.push(["demo", "demo", "▶"]);
@@ -253,9 +256,14 @@ function render(body: HTMLDivElement, w: Win): void
                         // the tables live in their own window on tag f1; this buffer just jumps there
                         buffers.push(["ratings", "ratings", "▤"]);
                 }
+                if (m.play)
+                {
+                        // likewise: the game has its own window on tag game
+                        buffers.push(["play", "play", "▶"]);
+                }
                 body.classList.toggle("notree", narrow() || window.innerWidth < 1200 || !info.tree.length);
                 cmd.placeholder = t("nv.ph");
-                if (!show(section ?? "readme") || section === "ratings")
+                if (!show(section ?? "readme") || section === "ratings" || section === "play")
                 {
                         show("readme");
                 }
@@ -282,20 +290,31 @@ function render(body: HTMLDivElement, w: Win): void
                 }
                 rows.push(textRow(""), textRow(t("md.glance"), "md-h2"));
                 const peak = Object.entries(info.activity).sort((a, b) => b[1] - a[1])[0] ?? ["-", 0];
-                const facts: [string, string][] = [[t("f.lang"), info.lang || "-"], [t("f.commits"), String(total(r))], [t("f.last"), info.last], [t("f.peak"), peak[1] + " · " + peak[0]]];
+                const facts: [string, string][] = m.isPrivate
+                        ? [[t("f.lang"), info.lang || "-"]]
+                        : [[t("f.lang"), info.lang || "-"], [t("f.commits"), String(total(r))], [t("f.last"), info.last], [t("f.peak"), peak[1] + " · " + peak[0]]];
                 if (m.license)
                 {
                         facts.push([t("f.lic"), m.license]);
                 }
                 rows.push({ html: "<div class=\"facts\">" + facts.map(([k, v]) => "<span><i>" + esc(k) + "</i>" + esc(v) + "</span>").join("") + "</div>" });
-                rows.push({ html: activityChart(info.activity, MONTHS, t("chart")), numbered: false });
+                if (!m.isPrivate)
+                {
+                        rows.push({ html: activityChart(info.activity, MONTHS, t("chart")), numbered: false });
+                }
                 const latest = info.log[0];
                 if (latest)
                 {
                         rows.push({ html: "<span class=\"y\">" + esc(t("md.latest")) + "</span>  <a href=\"" + gh(r) + "/commit/" + esc(latest[0]) + "\">" + esc(latest[0]) + "</a> " + esc(latest[2]) });
                 }
                 rows.push(textRow(""), textRow(t("md.links"), "md-h2"));
-                rows.push({ html: "<a href=\"" + gh(r) + "\">" + esc(gh(r).replace("https://", "")) + "</a>", cls: "md-li" });
+                if (m.play)
+                {
+                        rows.push({ html: "<a href=\"" + esc(gameUrl()) + "\">" + esc(m.play.replace("https://", "")) + "</a>", cls: "md-li" });
+                }
+                rows.push(m.isPrivate
+                        ? textRow(t("site.private"), "md-li")
+                        : { html: "<a href=\"" + gh(r) + "\">" + esc(gh(r).replace("https://", "")) + "</a>", cls: "md-li" });
                 if (m.authors)
                 {
                         rows.push(textRow(t("f.authors") + ": " + m.authors, "md-li"));
@@ -307,6 +326,10 @@ function render(body: HTMLDivElement, w: Win): void
                 if (m.slug === "f1ratings")
                 {
                         rows.push(textRow(""), { html: "<span class=\"y b\">" + esc(t("md.ratings")) + "</span>" });
+                }
+                if (m.play)
+                {
+                        rows.push(textRow(""), { html: "<span class=\"y b\">" + esc(t("md.play")) + "</span>" });
                 }
                 return rows;
         }
@@ -413,6 +436,11 @@ function render(body: HTMLDivElement, w: Win): void
                 if (name === "ratings")
                 {
                         openSingle("f1", 3);
+                        return true;
+                }
+                if (name === "play")
+                {
+                        openGame();
                         return true;
                 }
                 current = name;

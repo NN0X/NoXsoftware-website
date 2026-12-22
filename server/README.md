@@ -1,6 +1,7 @@
 # Server side (Raspberry Pi)
 
-Two systemd timers run on the Pi; nothing ever connects to it from outside.
+Three systemd timers and the game server run on the Pi. Visitors reach it through Cloudflare; deploys never
+connect to it, it fetches them itself.
 
 ```
 GitHub: push to master ─▶ deploy.yml builds and publishes the "site" release
@@ -16,7 +17,7 @@ Pi:  noxsoftware-deploy.timer ─▶ deploy/pull.sh ◀──┘
         Apache: /data/f1.json ─▶ read by the f1 window, `f1ratings` and /projects/f1ratings/
 ```
 
-Both services run their scripts from `current/server/`, so the scripts update with each deploy.
+The services run their scripts from `current/server/`, so the scripts update with each deploy.
 The unit files themselves only change when you copy them again (step 4 below).
 
 ## Setup
@@ -107,6 +108,64 @@ the previous file stays, so the site keeps the last good ratings.
 
 The dataset is public and `kagglehub` downloads it without an account. Should Kaggle start
 requiring one, put an API token in `/var/lib/noxsoftware/.kaggle/kaggle.json` (mode 600).
+
+## The Hexagon Island (play.noxsoftware.pl)
+
+```
+game repository: `make publish` ─▶ uploads the "hexisland" release here
+                                                   │ polled every 5 min
+Pi:  noxsoftware-hexisland-update.timer ─▶ hexisland/pull.sh ◀──┘
+        /var/www/hexisland/releases/<version>/{hexisland-server,web}
+        /var/www/hexisland/current ─▶ releases/<version>
+        touches .deployed ─▶ noxsoftware-hexisland-restart.path restarts the game
+     noxsoftware-hexisland.service  127.0.0.1:8090, games in /var/lib/hexisland
+        Apache: play.noxsoftware.pl ─▶ 127.0.0.1:8090
+```
+
+The game is one program that serves its own website, with no database. Its source repository is
+private; the published archive holds only the program and its website, so the Pi needs no token. An
+update restarts it: every game is saved move by move and the players' browsers reconnect by
+themselves. If a new build does not come up within 90 seconds, `pull.sh` puts the previous one back
+and waits for a different build.
+
+### Setup
+
+```sh
+# 1. DNS: in Cloudflare, add a proxied CNAME "play" pointing to noxsoftware.pl
+
+# 2. the first build (publish one from the game's repository first)
+sudo mkdir -p /var/www/hexisland && sudo chown noxsoftware: /var/www/hexisland
+sudo -u noxsoftware /var/www/noxsoftware/current/server/hexisland/pull.sh
+
+# 3. the service, its updates and restarts
+sudo cp /var/www/noxsoftware/current/server/systemd/noxsoftware-hexisland* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now noxsoftware-hexisland.service noxsoftware-hexisland-restart.path noxsoftware-hexisland-update.timer
+curl http://127.0.0.1:8090/healthz     # ok <version>
+
+# 4. Apache: the virtual host below, then
+sudo a2enmod proxy proxy_http && sudo systemctl reload apache2
+```
+
+```apache
+<VirtualHost *:80>
+        ServerName play.noxsoftware.pl
+        # Game updates are streams: pass everything on at once. The server says something at least
+        # every 20 seconds, so a silent connection is a dead one.
+        ProxyPass / http://127.0.0.1:8090/ flushpackets=on timeout=60
+</VirtualHost>
+```
+
+Add the same TLS and Cloudflare lines as in the main virtual host; the certificate must cover
+`play.noxsoftware.pl`. Every open game holds one Apache connection, so `MaxRequestWorkers` (150 by
+default) is also the limit on players and spectators at the same time.
+
+```sh
+sudo -u noxsoftware /var/www/noxsoftware/current/server/hexisland/pull.sh --rollback  # previous build, stays put
+sudo -u noxsoftware /var/www/noxsoftware/current/server/hexisland/pull.sh --force     # back to the newest build
+journalctl -u noxsoftware-hexisland -u noxsoftware-hexisland-update                  # what they did
+sudo tar czf games.tar.gz -C /var/lib/private hexisland                              # back up the games
+```
 
 ## Local development
 
